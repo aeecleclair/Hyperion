@@ -174,6 +174,6 @@ def init_mail_templates(
         product_name="MyECL",
         payment_product_name=settings.school.payment_name,
         entity_name="ÉCLAIR",
-        entity_site_url="https://myecl.fr/",
+        entity_site_url=f"https://{settings.school.application_domain_name}/",
         api_base_url=settings.CLIENT_URL,
     )
