@@ -612,3 +612,7 @@ def patch_identity_in_text(
         if isinstance(value, str):
             text = text.replace(f"{{{key}}}", value)
     return text
+
+
+def get_user_picture_claim(user_id: str, settings: "Settings"):
+    return f"{settings.CLIENT_URL}users/{user_id}/profile-picture"

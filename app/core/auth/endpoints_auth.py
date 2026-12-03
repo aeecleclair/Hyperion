@@ -899,7 +899,7 @@ async def create_response_body(
                     status_code=500,
                     detail="Could not find user when trying the get userinfo but it should exist",
                 )
-            additional_data = auth_client.get_userinfo(user=user)
+            additional_data = auth_client.get_userinfo(user, settings)
 
         id_token = create_access_token_RS256(
             data=id_token_data,
@@ -1104,7 +1104,7 @@ async def auth_get_userinfo(
             detail="Invalid client_id",
         )
 
-    return auth_client.get_userinfo(user=user)
+    return auth_client.get_userinfo(user, settings)
 
 
 @router.get(
