@@ -119,7 +119,7 @@ def get_TestingSessionLocal() -> SessionLocalType:
 
 def get_database_sync_url() -> str:
     settings = override_get_settings()
-    if settings.SQLITE_DB:
+    if bool(settings.SQLITE_DB):
         return f"sqlite:///./{settings.SQLITE_DB}"
     return f"postgresql+psycopg://{settings.POSTGRES_USER}:{settings.POSTGRES_PASSWORD}@{settings.POSTGRES_HOST}/{settings.POSTGRES_DB}"
 
@@ -129,7 +129,7 @@ def init_test_engine(settings: Settings) -> AsyncEngine:
     Return the (asynchronous) database engine, if the engine doesn't exit yet it will create one based on the settings
     """
     # Connect to the test's database
-    if settings.SQLITE_DB:
+    if bool(settings.SQLITE_DB):
         SQLALCHEMY_DATABASE_URL = f"sqlite+aiosqlite:///./{settings.SQLITE_DB}"
     else:
         SQLALCHEMY_DATABASE_URL = f"postgresql+asyncpg://{settings.POSTGRES_USER}:{settings.POSTGRES_PASSWORD}@{settings.POSTGRES_HOST}/{settings.POSTGRES_DB}"
@@ -253,7 +253,7 @@ async def create_user_with_groups(
 
     user_id = user_id or str(uuid.uuid4())
     password_hash = (
-        security.get_password_hash(password) if password else TEST_PASSWORD_HASH
+        security.get_password_hash(password) if bool(password) else TEST_PASSWORD_HASH
     )
     school_id = school_id.value if isinstance(school_id, SchoolType) else school_id
 

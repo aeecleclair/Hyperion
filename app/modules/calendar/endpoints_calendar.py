@@ -440,7 +440,7 @@ async def edit_event(
         raise HTTPException(status_code=404, detail="Event not found")
 
     if event_edit.ticket_event_id:
-        if event_edit.ticket_url or event_edit.ticket_url_opening:
+        if bool(event_edit.ticket_url) or event_edit.ticket_url_opening:
             raise HTTPException(
                 status_code=400,
                 detail="ticket_url and ticket_url_opening should not be provided when ticket_event_id is provided",
@@ -453,8 +453,8 @@ async def edit_event(
             raise HTTPException(status_code=404, detail="Ticket event not found")
         event_edit.ticket_url_opening = ticket_event.open_datetime
 
-    elif (event_edit.ticket_url_opening and not event_edit.ticket_url) or (
-        event_edit.ticket_url and not event_edit.ticket_url_opening
+    elif (event_edit.ticket_url_opening and not bool(event_edit.ticket_url)) or (
+        bool(event_edit.ticket_url) and not event_edit.ticket_url_opening
     ):
         raise HTTPException(
             status_code=400,
@@ -464,7 +464,7 @@ async def edit_event(
     if event_edit.ticket_event_id:
         # We want to set the ticket_url to None when a ticket_event_id is provided
         event_edit.ticket_url = None
-    elif event_edit.ticket_url:
+    elif bool(event_edit.ticket_url):
         # We want to force the ticket_event_id to None when a ticket_url is provided
         event_edit.ticket_event_id = None
 

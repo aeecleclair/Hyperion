@@ -163,7 +163,7 @@ async def update_participant(
     if saved_participant.t_shirt_payment and participant.t_shirt_size == Size.None_:
         participant.t_shirt_size = saved_participant.t_shirt_size
 
-    if participant.id_card_id:
+    if bool(participant.id_card_id):
         id_card_document = await cruds_raid.get_document_by_id(
             participant.id_card_id,
             db=db,
@@ -171,7 +171,7 @@ async def update_participant(
         if not id_card_document:
             raise HTTPException(status_code=404, detail="Document id_card not found.")
 
-    if participant.medical_certificate_id:
+    if bool(participant.medical_certificate_id):
         medical_certificate_document = await cruds_raid.get_document_by_id(
             participant.medical_certificate_id,
             db=db,
@@ -181,7 +181,7 @@ async def update_participant(
                 status_code=404,
                 detail="Document medical_certificate not found.",
             )
-    if participant.student_card_id:
+    if bool(participant.student_card_id):
         student_card_document = await cruds_raid.get_document_by_id(
             participant.student_card_id,
             db=db,
@@ -191,7 +191,7 @@ async def update_participant(
                 status_code=404,
                 detail="Document student_card not found.",
             )
-    if participant.raid_rules_id:
+    if bool(participant.raid_rules_id):
         raid_rules_document = await cruds_raid.get_document_by_id(
             participant.raid_rules_id,
             db=db,
@@ -201,7 +201,7 @@ async def update_participant(
                 status_code=404,
                 detail="Document raid_rules not found.",
             )
-    if participant.parent_authorization_id:
+    if bool(participant.parent_authorization_id):
         parent_authorization_document = await cruds_raid.get_document_by_id(
             participant.parent_authorization_id,
             db=db,
@@ -212,7 +212,7 @@ async def update_participant(
                 detail="Document parent_authorization not found.",
             )
 
-    if participant.security_file_id:
+    if bool(participant.security_file_id):
         security_file = await cruds_raid.get_security_file_by_security_id(
             participant.security_file_id,
             db=db,
@@ -556,7 +556,7 @@ async def set_security_file(
     if participant is None:
         raise HTTPException(status_code=403, detail="The participant does not exist")
 
-    if participant.security_file_id:
+    if bool(participant.security_file_id):
         # The participant already has a security file
         # We want to delete it to replace it by the new one
         await cruds_raid.update_security_file(
@@ -622,7 +622,7 @@ async def confirm_t_shirt_payment(
     participant = await cruds_raid.get_participant_by_id(participant_id, db)
     if (
         not participant
-        or not participant.t_shirt_size
+        or not bool(participant.t_shirt_size)
         or participant.t_shirt_size == Size.None_
     ):
         raise HTTPException(status_code=400, detail="T shirt size not set.")
@@ -709,7 +709,7 @@ async def join_team(
     # An user that is in a team without a second participant will quit its teams to joint the other
     # If there are already two participants in the user's team, we want to raise an error
     if user_team:
-        if user_team.second_id:
+        if bool(user_team.second_id):
             raise HTTPException(status_code=403, detail="You are already in a team.")
 
         await cruds_raid.delete_team(user_team.id, db)
@@ -719,7 +719,7 @@ async def join_team(
     if not team:
         raise HTTPException(status_code=404, detail="Team not found.")
 
-    if team.second_id:
+    if bool(team.second_id):
         raise HTTPException(status_code=403, detail="Team is already full.")
 
     if team.captain_id == user.id:
@@ -752,7 +752,7 @@ async def kick_team_member(
     if not team:
         raise HTTPException(status_code=404, detail="Team not found.")
     if team.captain_id == participant_id:
-        if not team.second_id:
+        if not bool(team.second_id):
             raise HTTPException(
                 status_code=403,
                 detail="You can not kick the only member of the team.",
@@ -789,7 +789,7 @@ async def merge_teams(
     team2 = await cruds_raid.get_team_by_id(team2_id, db)
     if not team1 or not team2:
         raise HTTPException(status_code=404, detail="Team not found.")
-    if team1.second_id or team2.second_id:
+    if bool(team1.second_id) or bool(team2.second_id):
         raise HTTPException(status_code=403, detail="One of the team is full.")
     if team1.captain_id == team2.captain_id:
         raise HTTPException(status_code=403, detail="Teams are the same.")
@@ -799,7 +799,9 @@ async def merge_teams(
         team1.meeting_place if team1.meeting_place == team2.meeting_place else None
     )
     new_number = (
-        min(team1.number, team2.number) if team1.number and team2.number else None
+        min(team1.number, team2.number)
+        if team1.number is not None and team2.number is not None
+        else None
     )
     team_update: schemas_raid.RaidTeamUpdate = schemas_raid.RaidTeamUpdate(
         name=new_name,
@@ -959,9 +961,9 @@ async def get_payment_url(
 
     raid_prices = await get_core_data(coredata_raid.RaidPrice, db)
     if (
-        not raid_prices.student_price
-        or not raid_prices.t_shirt_price
-        or not raid_prices.external_price
+        raid_prices.student_price is None
+        or raid_prices.t_shirt_price is None
+        or raid_prices.external_price is None
     ):
         raise HTTPException(status_code=404, detail="Prices not set.")
 

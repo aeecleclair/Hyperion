@@ -93,19 +93,19 @@ async def validate_payment(
         raise RaidPayementError(checkout_id)
     participant_id = participant_checkout.participant_id
     prices = await get_core_data(coredata_raid.RaidPrice, db)
-    if (prices.student_price and paid_amount == prices.student_price) or (
-        prices.external_price and paid_amount == prices.external_price
+    if (prices.student_price is not None and paid_amount == prices.student_price) or (
+        prices.external_price is not None and paid_amount == prices.external_price
     ):
         await cruds_raid.confirm_payment(participant_id, db)
-    elif prices.t_shirt_price and paid_amount == prices.t_shirt_price:
+    elif prices.t_shirt_price is not None and paid_amount == prices.t_shirt_price:
         await cruds_raid.confirm_t_shirt_payment(participant_id, db)
-    elif prices.t_shirt_price and (
+    elif prices.t_shirt_price is not None and (
         (
-            prices.student_price
+            prices.student_price is not None
             and paid_amount == prices.student_price + prices.t_shirt_price
         )
         or (
-            prices.external_price
+            prices.external_price is not None
             and paid_amount == prices.external_price + prices.t_shirt_price
         )
     ):
@@ -311,9 +311,9 @@ def calculate_raid_payment(
     raid_prices: coredata_raid.RaidPrice,
 ):
     if (
-        not raid_prices.student_price
-        or not raid_prices.t_shirt_price
-        or not raid_prices.external_price
+        raid_prices.student_price is None
+        or raid_prices.t_shirt_price is None
+        or raid_prices.external_price is None
     ):
         raise HTTPException(status_code=404, detail="Prices not set.")
 
@@ -324,7 +324,7 @@ def calculate_raid_payment(
 
     if not participant.payment:
         if (
-            participant.situation
+            bool(participant.situation)
             and participant.situation.split(" : ")[0] in ["centrale", "otherschool"]
             and participant.student_card_id is not None
         ):
@@ -334,7 +334,7 @@ def calculate_raid_payment(
             price += raid_prices.external_price
             checkout_name = "Inscription Raid - Tarif externe"
     if (
-        participant.t_shirt_size
+        bool(participant.t_shirt_size)
         and participant.t_shirt_size != Size.None_
         and not participant.t_shirt_payment
     ):

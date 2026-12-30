@@ -157,7 +157,7 @@ class CheckoutTool:
         configuration = self.get_hello_asso_configuration()
 
         redirection_uri = redirection_uri or self._redirection_uri
-        if not redirection_uri:
+        if not bool(redirection_uri):
             raise UnsetRedirectionUriError
 
         # We want to ensure that any error is logged, even if modules tries to try/except this method
@@ -246,7 +246,7 @@ class CheckoutTool:
                         )
                         raise
 
-            if response and response.id and response.redirect_url:
+            if response and bool(response.id) and bool(response.redirect_url):
                 checkout_model = models_checkout.Checkout(
                     id=checkout_model_id,
                     module=module,

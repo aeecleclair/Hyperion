@@ -32,7 +32,7 @@ async def get_user_notification_topics(
         if topic.restrict_to_members:
             if is_user_external(user=user):
                 continue
-        if topic.restrict_to_group_id:
+        if bool(topic.restrict_to_group_id):
             if not is_user_member_of_any_group(
                 user=user,
                 allowed_groups=[topic.restrict_to_group_id],

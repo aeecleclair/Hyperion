@@ -555,7 +555,7 @@ async def activate_user(
 
     await db.flush()
 
-    if unconfirmed_user.default_group_id:
+    if bool(unconfirmed_user.default_group_id):
         # If the user was invited, we add him to the group he was invited to
         await cruds_groups.create_membership(
             db=db,

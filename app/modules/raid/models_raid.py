@@ -57,11 +57,11 @@ class SecurityFile(Base):
     @property
     def validation(self) -> DocumentValidation:
         validated_fields = 0
-        if self.emergency_person_firstname:
+        if bool(self.emergency_person_firstname):
             validated_fields += 1
-        if self.emergency_person_name:
+        if bool(self.emergency_person_name):
             validated_fields += 1
-        if self.emergency_person_phone:
+        if bool(self.emergency_person_phone):
             validated_fields += 1
         if validated_fields == 0:
             return DocumentValidation.refused
@@ -153,7 +153,7 @@ class RaidParticipant(Base):
     @property
     def number_of_document(self) -> int:
         number_total = 3
-        if self.situation and self.situation.split(" : ")[0] in [
+        if bool(self.situation) and self.situation.split(" : ")[0] in [
             "centrale",
             "otherschool",
         ]:
@@ -166,7 +166,7 @@ class RaidParticipant(Base):
     def number_of_validated_document(self) -> int:
         number_validated = 0
         if (
-            self.situation
+            bool(self.situation)
             and self.situation.split(" : ")[0] in ["centrale", "otherschool"]
             and self.student_card
             and self.student_card.validation == DocumentValidation.accepted
@@ -205,7 +205,7 @@ class RaidParticipant(Base):
         number_validated: float = sum(
             [condition is not None for condition in conditions],
         )
-        if self.situation and self.situation.split(" : ")[0] in [
+        if bool(self.situation) and self.situation.split(" : ")[0] in [
             "centrale",
             "otherschool",
         ]:
@@ -277,9 +277,9 @@ class RaidTeam(Base):
     def validation_progress(self) -> float:
         number_validated = 0
         number_total = 2
-        if self.difficulty:
+        if bool(self.difficulty):
             number_validated += 1
-        if self.meeting_place:
+        if bool(self.meeting_place):
             number_validated += 1
         return (number_validated / number_total) * 10 + (
             self.captain.validation_progress

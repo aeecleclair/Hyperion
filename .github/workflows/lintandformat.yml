@@ -1,9 +1,15 @@
-name: Lint and format
-# https://docs.github.com/actions/automating-builds-and-tests/building-and-testing-nodejs-or-python?langId=py#requirements-file
+name: Lint, format and typecheck
 
 on:
   pull_request:
     types: [opened, edited, ready_for_review, synchronize]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 jobs:
   lintandformat:
@@ -14,47 +20,48 @@ jobs:
       - name: Check out the code
         uses: actions/checkout@v6
 
-      # Setup Python (faster than using Python container)
       - name: Setup Python
         uses: actions/setup-python@v6
         id: setup-python
         with:
           python-version-file: .python-version
 
-      - name: Cache uv folder
-        id: cache-uv
-        uses: actions/cache@v4.3.0
+      - name: Install uv and enable cache
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        id: setup-uv
         with:
-          path: ~/.cache/uv
-          key: ${{ runner.os }}-python-${{ steps.setup-python.outputs.python-version }}-uv-${{ hashFiles('requirements.txt', 'requirements-dev.txt') }}
-
-      - name: Install uv
-        run: curl -LsSf https://astral.sh/uv/0.9.27/install.sh | sh
+          version: latest-known
+          require-checksums: true
+          enable-cache: true
+          cache-dependency-glob: |
+            .python-version
+            pyproject.toml
+            requirements*.txt
 
       - name: Install dependencies
+        id: install-dependencies
         run: uv pip install --system -r requirements-dev.txt
 
-      - name: Cache .ruff_cache folder
-        id: ruff_cache
+      # Ruff cache
+      - name: Cache Ruff
         uses: actions/cache@v4.3.0
         with:
           path: .ruff_cache
-          key: ruff_cache-${{ github.head_ref }}
+          key: >-
+            ruff-${{ runner.os }}-${{ steps.setup-python.outputs.python-version }}-${{ hashFiles('pyproject.toml', 'requirements-dev.txt') }}-${{ github.head_ref }}-${{ github.sha }}
+          restore-keys: |
+            ruff-${{ runner.os }}-${{ steps.setup-python.outputs.python-version }}-${{ hashFiles('pyproject.toml', 'requirements-dev.txt') }}-${{ github.head_ref }}-
+            ruff-${{ runner.os }}-${{ steps.setup-python.outputs.python-version }}-${{ hashFiles('pyproject.toml', 'requirements-dev.txt') }}-
 
-      - name: Lint and check formating with ruff
-        run: |
-          ruff check --output-format=github
-          ruff format --check
+      - name: Lint with Ruff
+        if: ${{ !cancelled() && steps.install-dependencies.outcome == 'success' }}
+        run: ruff check --output-format=github
 
-      - name: Type checking using Ty
+      - name: Check formatting with Ruff
+        if: ${{ !cancelled() && steps.install-dependencies.outcome == 'success' }}
+        run: ruff format --check
+
+      # Ty
+      - name: Type checking with Ty
+        if: ${{ !cancelled() && steps.install-dependencies.outcome == 'success' }}
         run: ty check --output-format=github
-
-      - name: Cache .mypy_cache folder
-        id: mypy_cache
-        uses: actions/cache@v4.3.0
-        with:
-          path: .mypy_cache
-          key: mypy_cache-${{ github.head_ref }}
-
-      - name: Type checking using mypy
-        run: mypy .

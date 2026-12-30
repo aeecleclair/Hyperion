@@ -67,7 +67,7 @@ class WebsocketConnectionManager:
         """
         self.broadcaster: Broadcast = (
             Broadcast(settings.REDIS_URL)
-            if settings.REDIS_URL
+            if bool(settings.REDIS_URL)
             else Broadcast("memory://")
         )
 
@@ -190,9 +190,9 @@ class WebsocketConnectionManager:
                 },
             )
 
-            async for event in subscriber:  # type: ignore[union-attr] # Should be fixed by https://github.com/encode/broadcaster/issues/136  # ty:ignore[not-iterable]
+            async for event in subscriber:  # ty:ignore[not-iterable]
                 await self._consume_events_from_broadcaster(
-                    message_str=event.message,  # type: ignore[union-attr] # Should be fixed by https://github.com/encode/broadcaster/issues/136  # ty:ignore[unresolved-attribute]
+                    message_str=event.message,  # ty: ignore[missing-union-attribute]
                     room_id=room_id,
                 )
 

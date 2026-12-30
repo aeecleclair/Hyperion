@@ -47,7 +47,7 @@ async def webhook(
         content = type_adapter.validate_python(
             await request.json(),
         )
-        if content.metadata:
+        if bool(content.metadata):
             checkout_metadata = (
                 schemas_checkout.HelloAssoCheckoutMetadata.model_validate(
                     content.metadata,

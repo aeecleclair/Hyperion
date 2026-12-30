@@ -35,7 +35,7 @@ def get_sync_db_engine(settings: Settings) -> Engine:
     Create a synchronous database engine
     """
     poolClass = None
-    if settings.SQLITE_DB:
+    if bool(settings.SQLITE_DB):
         SQLALCHEMY_DATABASE_URL = f"sqlite:///./{settings.SQLITE_DB}"
     else:
         SQLALCHEMY_DATABASE_URL = f"postgresql+psycopg://{settings.POSTGRES_USER}:{settings.POSTGRES_PASSWORD}@{settings.POSTGRES_HOST}/{settings.POSTGRES_DB}"
@@ -358,7 +358,7 @@ async def use_lock_for_workers[**P, R](
         # we assume other jobs won't take more than 60 seconds and will check this key before expiration
         await redis_client.expire(key, 60)
 
-    elif unlock_key:
+    elif bool(unlock_key):
         # As an `unlock_key` is provided, we will wait until an other worker has finished executing `job_function`
         while await redis_client.get(unlock_key) is None:
             logger.debug(

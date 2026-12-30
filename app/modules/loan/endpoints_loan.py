@@ -747,7 +747,7 @@ async def update_loan(
         )
 
     # If a new borrower id was provided, it should be a valid user
-    if loan_update.borrower_id:
+    if bool(loan_update.borrower_id):
         if not await is_user_id_valid(user_id=loan_update.borrower_id, db=db):
             raise HTTPException(
                 status_code=400,
@@ -757,7 +757,7 @@ async def update_loan(
     items: list[tuple[models_loan.Item, int]] = []
 
     # If a new list of items was provided, we need to mark old items as available and new items as not available
-    if loan_update.items_borrowed:
+    if bool(loan_update.items_borrowed):
         for old_item in loan.items:
             # We need to update the item loaned quantity thanks to the quantity in the loan content
             loan_content = await cruds_loan.get_loan_content_by_loan_id_item_id(

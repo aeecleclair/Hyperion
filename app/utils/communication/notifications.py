@@ -413,7 +413,9 @@ class NotificationManager:
         # We want, by default, to register users to this new topic
         users = await cruds_users.get_users(
             db=db,
-            included_groups=[restrict_to_group_id] if restrict_to_group_id else None,
+            included_groups=[restrict_to_group_id]
+            if bool(restrict_to_group_id)
+            else None,
         )
         for user in users:
             await self.subscribe_user_to_topic(

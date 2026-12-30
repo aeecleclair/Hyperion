@@ -139,7 +139,7 @@ async def update_school(
     if not school:
         raise HTTPException(status_code=404, detail="School not found")
     # If the request ask to update the school name, we need to check it is available
-    if school_update.name and school_update.name != school.name:
+    if bool(school_update.name) and school_update.name != school.name:
         if (
             await cruds_schools.get_school_by_name(
                 school_name=school_update.name,

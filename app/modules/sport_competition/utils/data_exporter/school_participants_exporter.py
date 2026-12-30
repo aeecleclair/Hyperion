@@ -94,7 +94,7 @@ def build_data_rows(
         purchases_map = {
             p.product_variant_id: p for p in users_purchases.get(user.user.id, [])
         }
-        if ExcelExportParams.participants in parameters and users_participant:
+        if ExcelExportParams.participants in parameters and bool(users_participant):
             offset = len(FIXED_COLUMNS)
             participant = users_participant.get(user.user.id, None)
             if participant:

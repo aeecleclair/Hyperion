@@ -2618,7 +2618,7 @@ async def edit_location(
             status_code=403,
             detail="Location does not belong to the current edition",
         )
-    if location_info.name and location_info.name != location.name:
+    if bool(location_info.name) and location_info.name != location.name:
         existing_location = await cruds_sport_competition.load_location_by_name(
             location_info.name,
             edition.id,
@@ -3403,7 +3403,10 @@ async def update_product_variant(
             status_code=404,
             detail="Product variant not found.",
         )
-    if product_variant.price and product_variant.price != db_product_variant.price:
+    if (
+        product_variant.price is not None
+        and product_variant.price != db_product_variant.price
+    ):
         purchases = await cruds_sport_competition.load_purchases_by_variant_id(
             variant_id,
             db,

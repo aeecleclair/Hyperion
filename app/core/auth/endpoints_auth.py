@@ -126,7 +126,7 @@ def build_authorization_error_redirect_url(
     params = {"error": error}
     if error_description is not None:
         params["error_description"] = error_description
-    if state:
+    if bool(state):
         params["state"] = state
 
     parsed_uri = urllib.parse.urlsplit(redirect_uri)
@@ -484,7 +484,7 @@ async def authorize_validation(
     # We need to redirect to the `redirect_uri` provided by the *client* providing the new authorization_code.
     # For security reason, we need to provide the same `state` and `nonce` if they were provided by the client in the first request
     url = redirect_uri + "?code=" + authorization_code
-    if authorizereq.state:
+    if bool(authorizereq.state):
         url += "&state=" + authorizereq.state
     # We need to redirect the user with as a GET request.
     # By default, RedirectResponse send a 307 code, which prevent the user browser from changing the POST of this endpoint to a GET

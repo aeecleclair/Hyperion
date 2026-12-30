@@ -32,14 +32,14 @@ class EventBaseCreation(EventBase):
     def check_ticket(self):
         # If ticket_event_id is provided, we ignore the validations on ticket_url
         if self.ticket_event_id:
-            if self.ticket_url or self.ticket_url_opening:
+            if bool(self.ticket_url) or self.ticket_url_opening:
                 raise ValueError(  # noqa: TRY003
                     "ticket_url and ticket_url_opening should not be provided when ticket_event_id is provided",
                 )
             return self
 
-        if (self.ticket_url_opening and not self.ticket_url) or (
-            self.ticket_url and not self.ticket_url_opening
+        if (self.ticket_url_opening and not bool(self.ticket_url)) or (
+            bool(self.ticket_url) and not self.ticket_url_opening
         ):
             raise ValueError(  # noqa: TRY003
                 "ticket_url and ticket_url_opening must be provided together",

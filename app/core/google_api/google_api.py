@@ -61,7 +61,7 @@ class GoogleAPI:
             client_config,
             GoogleAPI.SCOPES,
             redirect_uri=settings.CLIENT_URL + "google-api/oauth2callback",
-        )  # ty: ignore[unsound-return-statement]
+        )  # ty: ignore[unsound-return]
 
     async def _start_authentication(
         self,
@@ -246,7 +246,7 @@ class DriveGoogleAPI:
             "mimeType": "application/vnd.google-apps.folder",
             "parents": [parent_folder_id],
         }
-        response = self._drive.files().create(body=file_metadata).execute()  # ty:ignore[unresolved-attribute]
+        response = self._drive.files().create(body=file_metadata).execute()  # ty:ignore[missing-attribute]
         folder_id: GoogleId = response.get("id")  # ty: ignore[unsound-assignment]
         return folder_id
 
@@ -270,7 +270,7 @@ class DriveGoogleAPI:
             mimetype=mimetype,
         )
         response = (
-            self._drive.files().create(body=file_metadata, media_body=media).execute()  # ty:ignore[unresolved-attribute]
+            self._drive.files().create(body=file_metadata, media_body=media).execute()  # ty:ignore[missing-attribute]
         )
         uploaded_file_id: GoogleId = response.get("id")  # ty: ignore[unsound-assignment]
         return uploaded_file_id
@@ -288,7 +288,7 @@ class DriveGoogleAPI:
             mimetype="application/pdf",
         )
         response = (
-            self._drive.files()  # ty:ignore[unresolved-attribute]
+            self._drive.files()  # ty:ignore[missing-attribute]
             .update(fileId=file_id, body=file_metadata, media_body=media)
             .execute()
         )
@@ -296,4 +296,4 @@ class DriveGoogleAPI:
         return result
 
     def delete_file(self, file_id: GoogleId) -> None:
-        self._drive.files().delete(fileId=file_id).execute()  # ty:ignore[unresolved-attribute]
+        self._drive.files().delete(fileId=file_id).execute()  # ty:ignore[missing-attribute]

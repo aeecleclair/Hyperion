@@ -75,7 +75,7 @@ class CoreUser(Base):
         """
         Return the full name of the user, including first name, name and nickname if it exists.
         """
-        if self.nickname:
+        if bool(self.nickname):
             return f"{self.firstname} {self.name} ({self.nickname})"
         return f"{self.firstname} {self.name}"
 

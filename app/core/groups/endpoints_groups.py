@@ -141,7 +141,7 @@ async def update_group(
         raise HTTPException(status_code=404, detail="Group not found")
 
     # If the request ask to update the group name, we need to check it is available
-    if group_update.name and group_update.name != group.name:
+    if bool(group_update.name) and group_update.name != group.name:
         if (
             await cruds_groups.get_group_by_name(group_name=group_update.name, db=db)
             is not None

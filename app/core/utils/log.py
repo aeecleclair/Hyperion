@@ -160,7 +160,7 @@ class JSONFormatter(logging.Formatter):
         if span_id:
             payload["span_id"] = span_id
 
-        if record.exc_info:
+        if bool(record.exc_info):
             payload["exception"] = self.formatException(record.exc_info)
 
         for key, value in record.__dict__.items():
@@ -261,7 +261,7 @@ class LogConfig:
                     "s3_access_key_id": settings.S3_ACCESS_KEY_ID,
                     "s3_secret_access_key": settings.S3_SECRET_ACCESS_KEY,
                     "folder": "mypayment"
-                    if not settings.S3_DIRECTORY
+                    if settings.S3_DIRECTORY is None
                     else settings.S3_DIRECTORY + "/mypayment",
                 },
                 "s3": {
@@ -272,7 +272,7 @@ class LogConfig:
                     "s3_access_key_id": settings.S3_ACCESS_KEY_ID,
                     "s3_secret_access_key": settings.S3_SECRET_ACCESS_KEY,
                     "folder": ""
-                    if not settings.S3_DIRECTORY
+                    if settings.S3_DIRECTORY is None
                     else settings.S3_DIRECTORY,
                 },
                 # There is a handler per log file #

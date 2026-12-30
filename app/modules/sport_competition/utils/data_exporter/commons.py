@@ -42,9 +42,9 @@ def generate_format(
             "align": align,
             "font_name": font,
         }
-        if font_color:
+        if bool(font_color):
             fmt_dict["font_color"] = font_color
-        if bg_color:
+        if bool(bg_color):
             fmt_dict["bg_color"] = bg_color
         if bold:
             fmt_dict["bold"] = True

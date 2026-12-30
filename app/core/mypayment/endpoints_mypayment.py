@@ -3063,7 +3063,7 @@ async def get_invoices(
     """
     return await cruds_mypayment.get_invoices(
         db=db,
-        skip=(page - 1) * page_size if page and page_size else None,
+        skip=(page - 1) * page_size if bool(page) and bool(page_size) else None,
         limit=page_size,
         start_date=start_date,
         end_date=end_date,
@@ -3106,7 +3106,7 @@ async def get_structure_invoices(
 
     return await cruds_mypayment.get_invoices(
         db=db,
-        skip=(page - 1) * page_size if page and page_size else None,
+        skip=(page - 1) * page_size if bool(page) and bool(page_size) else None,
         limit=page_size,
         start_date=start_date,
         end_date=end_date,

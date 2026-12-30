@@ -152,7 +152,7 @@ async def get_user_memberships_by_user_id(
                     models_memberships.CoreAssociationMembership.manager_group_id.in_(
                         manager_restriction,
                     )
-                    if manager_restriction
+                    if bool(manager_restriction)
                     else and_(True),
                 ),
             )

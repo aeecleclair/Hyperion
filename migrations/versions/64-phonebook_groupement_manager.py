@@ -42,7 +42,7 @@ def upgrade() -> None:
         """,
         ).bindparams(group_name=GroupType.admin.value),
     ).fetchone()
-    if not admin_group:
+    if admin_group is None:
         conn.execute(
             sa.text(
                 """INSERT INTO core_group (id, name) VALUES (:group_id, :group_name)""",

@@ -265,7 +265,7 @@ async def update_cdr_user(
             detail="User not found.",
         )
 
-    if user_update.email:
+    if bool(user_update.email):
         if user_db.email != user_update.email:
             # We won't migrate the email if the email provided is the same as the current one
             if not re.match(
@@ -298,7 +298,7 @@ async def update_cdr_user(
                 settings=settings,
             )
 
-    if user_update.floor or user_update.nickname:
+    if bool(user_update.floor) or bool(user_update.nickname):
         await cruds_users.update_user(
             db=db,
             user_id=user_id,
@@ -1014,7 +1014,7 @@ async def create_product_variant(
     if (
         product
         and product.related_membership
-        and not db_product_variant.related_membership_added_duration
+        and not bool(db_product_variant.related_membership_added_duration)
     ):
         raise HTTPException(
             status_code=403,
@@ -1023,7 +1023,7 @@ async def create_product_variant(
     if (
         product
         and not product.related_membership
-        and db_product_variant.related_membership_added_duration
+        and bool(db_product_variant.related_membership_added_duration)
     ):
         raise HTTPException(
             status_code=403,
@@ -1106,7 +1106,7 @@ async def update_product_variant(
     if (
         db_product
         and not db_product.related_membership
-        and product_variant.related_membership_added_duration
+        and bool(product_variant.related_membership_added_duration)
     ):
         raise HTTPException(
             status_code=403,
@@ -1791,7 +1791,7 @@ async def remove_existing_membership(
     product_variant: models_cdr.ProductVariant,
     db: AsyncSession,
 ):
-    if product_variant.related_membership_added_duration:
+    if bool(product_variant.related_membership_added_duration):
         if (
             existing_membership.end_date
             - product_variant.related_membership_added_duration
@@ -1819,7 +1819,7 @@ async def add_membership(
     product_variant: models_cdr.ProductVariant,
     db: AsyncSession,
 ):
-    if product_variant.related_membership_added_duration:
+    if bool(product_variant.related_membership_added_duration):
         existing_membership = next(
             (
                 m
@@ -2255,9 +2255,8 @@ async def create_signature(
             status_code=403,
             detail="You're not allowed to make this signature.",
         )
-    if (
-        signature.signature_type == DocumentSignatureType.numeric
-        and not signature.numeric_signature_id
+    if signature.signature_type == DocumentSignatureType.numeric and not bool(
+        signature.numeric_signature_id,
     ):
         raise HTTPException(
             status_code=403,

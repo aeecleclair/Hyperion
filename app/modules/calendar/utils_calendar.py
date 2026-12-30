@@ -119,7 +119,7 @@ async def create_icalendar_file(
             ical_event.add("class", "public")
             ical_event.add("organizer", event.association.name)
             ical_event.add("location", event.location)
-            if event.recurrence_rule:
+            if bool(event.recurrence_rule):
                 ical_event.add("rrule", vRecur.from_ical(event.recurrence_rule))
 
             calendar.add_component(ical_event)

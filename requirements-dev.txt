@@ -2,11 +2,10 @@
 aiosqlite==0.22.1
 boto3-stubs[essential]==1.44.23
 google-auth-stubs==0.3.0
-mypy[faster-cache]==2.4.0
 pytest-alembic==0.13.2
 pytest-asyncio==1.5.0
 pytest-cov==7.1.0
-ty==0.0.84
+ty==1.5.0
 pytest-mock==3.17.0
 pytest==9.2.0
 ruff==0.17.6

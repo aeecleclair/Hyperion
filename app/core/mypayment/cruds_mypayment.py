@@ -1192,7 +1192,7 @@ async def get_invoices(
             else and_(True),
             models_mypayment.Invoice.end_date <= end_date if end_date else and_(True),
             models_mypayment.Invoice.structure_id.in_(structures_ids)
-            if structures_ids
+            if bool(structures_ids)
             else and_(True),
         )
         .order_by(

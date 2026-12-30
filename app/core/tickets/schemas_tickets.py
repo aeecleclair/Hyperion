@@ -200,28 +200,31 @@ class EventUpdate(BaseModel):
     disabled: bool | None = None
 
 
-class AnswerValue(BaseModel):
-    answer_type: AnswerType
-    answer: str | int | bool
+class AnswerText(BaseModel):
+    answer_type: Literal[AnswerType.TEXT]
+    answer: str
 
     @property
     def answer_value(self) -> str:
         return str(self.answer)
 
 
-class AnswerText(AnswerValue):
-    answer_type: Literal[AnswerType.TEXT]
-    answer: str
-
-
-class AnswerNumber(AnswerValue):
+class AnswerNumber(BaseModel):
     answer_type: Literal[AnswerType.NUMBER]
     answer: int
 
+    @property
+    def answer_value(self) -> str:
+        return str(self.answer)
 
-class AnswerBoolean(AnswerValue):
+
+class AnswerBoolean(BaseModel):
     answer_type: Literal[AnswerType.BOOLEAN]
     answer: bool
+
+    @property
+    def answer_value(self) -> str:
+        return str(self.answer)
 
 
 class AnswerCreate(BaseModel):

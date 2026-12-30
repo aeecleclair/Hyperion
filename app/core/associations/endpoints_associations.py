@@ -134,7 +134,7 @@ async def update_association(
         raise HTTPException(status_code=404, detail="Association not found")
 
     # If the request ask to update the association name, we need to check it is available
-    if association_update.name and association_update.name != association.name:
+    if bool(association_update.name) and association_update.name != association.name:
         if (
             await cruds_associations.get_association_by_name(
                 name=association_update.name,

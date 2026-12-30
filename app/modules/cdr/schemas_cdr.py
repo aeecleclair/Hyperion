@@ -284,12 +284,12 @@ class TicketSecret(BaseModel):
 
 
 class NewUserWSMessageModel(WSMessageModel):
-    command: Literal["NEW_USER"] = "NEW_USER"
+    command: Literal["NEW_USER"] = "NEW_USER"  # ty: ignore[incompatible-mutable-override]
     data: CdrUser
 
 
 class UpdateUserWSMessageModel(WSMessageModel):
-    command: Literal["UPDATE_USER"] = "UPDATE_USER"
+    command: Literal["UPDATE_USER"] = "UPDATE_USER"  # ty: ignore[incompatible-mutable-override]
     data: CdrUser
 
 

@@ -42,7 +42,7 @@ async def update_participant(
         .values(**participant.model_dump(exclude_none=True))
     )
 
-    if is_minor:
+    if is_minor is not None:
         query = query.values(is_minor=is_minor)
     await db.execute(query)
     await db.flush()

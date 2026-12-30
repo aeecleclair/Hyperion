@@ -387,13 +387,13 @@ def initialize_module_visibility(
             )
             for module in new_modules:
                 module_permissions = (
-                    list(module.permissions) if module.permissions else []
+                    list(module.permissions) if bool(module.permissions) else []
                 )
                 access_permission = next(
                     (p for p in module_permissions if p.startswith("access_")),
                     None,
                 )
-                if access_permission:
+                if bool(access_permission):
                     if module.default_allowed_groups_ids is not None:
                         for group_id in module.default_allowed_groups_ids:
                             try:
@@ -478,7 +478,7 @@ async def initialize_notification_topics(
     existing_topics = await get_notification_topic(db=db)
     existing_topics_id = [topic.id for topic in existing_topics]
     for module in all_modules:
-        if module.registred_topics:
+        if bool(module.registred_topics):
             for registred_topic in module.registred_topics:
                 if registred_topic.id not in existing_topics_id:
                     # We want to register this new topic
@@ -509,7 +509,7 @@ def use_route_path_as_operation_id(route: APIRoute) -> str:
 
     See https://fastapi.tiangolo.com/advanced/path-operation-advanced-configuration/
     """
-    if route.methods:
+    if bool(route.methods):
         # The operation_id should be unique.
         # It is possible to set multiple methods for the same endpoint method but it's not considered a good practice.
         method = "_".join(route.methods)
@@ -584,16 +584,16 @@ async def test_configuration(
     """
 
     # We use warning level so that the message is not sent to matrix again
-    if not settings.MATRIX_TOKEN:
+    if not bool(settings.MATRIX_TOKEN):
         hyperion_error_logger.warning(
             "Matrix handlers are not configured in the .env file",
         )
     else:
-        if not settings.MATRIX_LOG_ERROR_ROOM_ID:
+        if not bool(settings.MATRIX_LOG_ERROR_ROOM_ID):
             hyperion_error_logger.warning(
                 "Matrix handler is disabled for the error room",
             )
-        if not settings.MATRIX_LOG_AMAP_ROOM_ID:
+        if not bool(settings.MATRIX_LOG_AMAP_ROOM_ID):
             hyperion_error_logger.warning(
                 "Matrix handler is disabled for the AMAP room",
             )

@@ -57,7 +57,7 @@ class DuplicatePermissionsError(Exception):
 
 
 for each_module in all_modules:
-    if each_module.permissions:
+    if bool(each_module.permissions):
         permissions_list.extend(
             each_module.permissions.__members__.keys(),
         )

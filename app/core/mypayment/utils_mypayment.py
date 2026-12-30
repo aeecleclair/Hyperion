@@ -173,7 +173,7 @@ async def validate_transfer_callback(
         },
     )
     if wallet.store:  # This transfer is a direct transfer to a store, it was requested by a module, so we want to call the module callback if it exists
-        if transfer.module and transfer.object_id:
+        if bool(transfer.module) and transfer.object_id:
             await call_mypayment_callback(
                 call_type=RequestType.TRANSFER_REQUEST,
                 module_root=transfer.module,
