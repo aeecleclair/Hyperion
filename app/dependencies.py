@@ -18,9 +18,12 @@ import redis.asyncio as redis
 import starlette
 import starlette.datastructures
 from fastapi import BackgroundTasks, Depends, FastAPI, HTTPException, Request
-from sqlalchemy.ext.asyncio import (
-    AsyncSession,
+from opentelemetry.instrumentation.redis import RedisInstrumentor
+from opentelemetry.instrumentation.sqlalchemy import (
+    SQLAlchemyInstrumentor,
 )
+from opentelemetry.sdk.trace import TracerProvider
+from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
 from app.core.associations import cruds_associations
 from app.core.auth import schemas_auth
@@ -45,6 +48,7 @@ from app.types.scopes_type import ScopeType
 from app.types.websocket import WebsocketConnectionManager
 from app.utils.auth import auth_utils
 from app.utils.communication.notifications import NotificationManager, NotificationTool
+from app.utils.profiling.profiler import profile
 from app.utils.state import (
     GlobalState,
     RuntimeLifespanState,
@@ -75,9 +79,21 @@ hyperion_error_logger = logging.getLogger("hyperion.error")
 GLOBAL_STATE: GlobalState
 
 
+def setup_redis_profiling(tracer_provider: TracerProvider):
+    RedisInstrumentor().instrument(tracer_provider=tracer_provider)
+
+
+def setup_db_profiling(engine: AsyncEngine, tracer_provider: TracerProvider):
+    SQLAlchemyInstrumentor().instrument(
+        engine=engine.sync_engine,
+        tracer_provider=tracer_provider,
+    )
+
+
 async def init_state(
     app: FastAPI,
     settings: Settings,
+    tracer_provider: TracerProvider | None,
     hyperion_error_logger: logging.Logger,
 ) -> None:
     """
@@ -105,6 +121,9 @@ async def init_state(
         settings=settings,
         hyperion_error_logger=hyperion_error_logger,
     )
+    if tracer_provider is not None:
+        setup_redis_profiling(tracer_provider)
+        setup_db_profiling(engine, tracer_provider)
 
     scheduler = await init_scheduler(
         settings=settings,
@@ -390,6 +409,7 @@ def get_user_from_token_with_scopes(
     To restrict an endpoint from the API, use `is_user_in`.
     """
 
+    @profile()
     async def get_user_from_user_id(
         db: AsyncSession = Depends(get_db),
         user_id: str = Depends(get_user_id_from_token_with_scopes(scopes)),
@@ -428,6 +448,7 @@ def is_user(
     excluded_account_types = excluded_account_types or []
     included_account_types = included_account_types or list(AccountType)
 
+    @profile()
     def is_user(
         user: models_users.CoreUser = Depends(
             get_user_from_token_with_scopes([[ScopeType.API]]),
@@ -524,6 +545,7 @@ def is_user_in(
         * return the corresponding user `models_users.CoreUser` object
     """
 
+    @profile()
     async def is_user_in(
         user: models_users.CoreUser = Depends(
             is_user(included_groups=[group_id], exclude_external=exclude_external),
@@ -591,6 +613,7 @@ def is_user_allowed_to(
         * return the corresponding user `models_users.CoreUser` object
     """
 
+    @profile()
     async def is_user_allowed_to(
         user: models_users.CoreUser = Depends(
             is_user(),

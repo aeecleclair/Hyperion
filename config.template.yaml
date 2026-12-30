@@ -101,13 +101,18 @@ AUTH_CLIENTS:
 SQLITE_DB: app.db # If set, the application use a SQLite database instead of PostgreSQL, for testing or development purposes (if possible PostgreSQL should be used instead)
 DATABASE_DEBUG: False # If True, will print all SQL queries in the console
 LOG_DEBUG_MESSAGES: False
+PROFILING_SETTINGS:
+  profiling_enabled: true
+  otel_service_name: "hyperion-api"
+  otel_tracer_otlp_endpoint: "http://localhost:4318/v1/traces"
+  otel_meter_otlp_endpoint: "http://localhost:4318/v1/metrics"
 
 #############
 # Factories #
 #############
 
 USE_FACTORIES: True # if True and the database is empty, it will be seeded with mocked data
-
+FACTORIES_DEFAULT_PASSWORD: "password"
 # Configure demo users, to populate the db with your users
 # The Python-expected type is `list[UserDemoFactoryConfig]` where the class `UserDemoFactoryConfig` is from `app.core.utils.config`.
 # Thus, the following format should be used in yaml config files:

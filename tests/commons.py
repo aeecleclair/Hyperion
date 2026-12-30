@@ -4,6 +4,7 @@ from datetime import timedelta
 from functools import lru_cache
 
 from fastapi import FastAPI
+from opentelemetry.sdk.trace import TracerProvider
 from sqlalchemy import NullPool
 from sqlalchemy.ext.asyncio import (
     AsyncEngine,
@@ -47,6 +48,7 @@ class FailedToAddObjectToDB(Exception):
 async def override_init_state(
     app: FastAPI,
     settings: Settings,
+    tracer_provider: TracerProvider | None,
     hyperion_error_logger: logging.Logger,
 ) -> None:
     """

@@ -37,6 +37,7 @@ from app.types.exceptions import (
     FileNameIsNotAnUUIDError,
 )
 from app.utils.mail.mailworker import send_email
+from app.utils.profiling.profiler import profile
 
 if TYPE_CHECKING:
     from app.core.utils.config import Settings
@@ -319,6 +320,7 @@ async def save_bytes_as_data(
         raise
 
 
+@profile()
 async def get_file_path_from_data(
     directory: str,
     filename: str | UUID,
@@ -360,6 +362,7 @@ async def get_file_path_from_data(
     raise FileDoesNotExistError(name=f"{directory}/{filename}.*")
 
 
+@profile()
 async def get_file_from_data(
     directory: str,
     filename: str | UUID,

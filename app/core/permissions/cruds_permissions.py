@@ -6,6 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.groups.groups_type import AccountType
 from app.core.permissions import models_permissions, schemas_permissions
 from app.core.permissions.type_permissions import ModulePermissions
+from app.utils.profiling.profiler import profile
 
 
 async def get_permissions(
@@ -43,6 +44,7 @@ async def get_permissions(
     ]
 
 
+@profile()
 async def get_permissions_by_permission_name(
     db: AsyncSession,
     permission_name: ModulePermissions | str,

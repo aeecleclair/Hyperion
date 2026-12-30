@@ -27,11 +27,16 @@ class CoreUsersFactory(Factory):
     demo_users_id: list[str]
 
     other_users_id = [str(uuid.uuid4()) for _ in range(NB_USERS)]
+    default_password_hash: str
 
     depends_on = []
 
     @classmethod
     def init_demo_users(cls, settings: Settings) -> None:
+        cls.default_password_hash = security.get_password_hash(
+            settings.FACTORIES_DEFAULT_PASSWORD
+            or faker.password(16, True, True, True, True),
+        )
         cls.demo_users = settings.FACTORIES_DEMO_USERS or [
             UserDemoFactoryConfig(
                 firstname="Alice",
@@ -52,7 +57,8 @@ class CoreUsersFactory(Factory):
 
     @classmethod
     async def create_core_users(cls, db: AsyncSession):
-        password = [faker.password(16, True, True, True, True) for _ in range(NB_USERS)]
+
+        password = [cls.default_password_hash for _ in range(NB_USERS)]
         firstname = [faker.first_name() for _ in range(NB_USERS)]
         name = [faker.last_name() for _ in range(NB_USERS)]
         nickname = [faker.user_name() for _ in range(NB_USERS)]

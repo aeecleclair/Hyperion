@@ -101,6 +101,13 @@ class UserDemoFactoryConfig(BaseModel):
     is_super_admin: bool = False
 
 
+class ProfilingSettings(BaseModel):
+    profiling_enabled: bool
+    otel_service_name: str
+    otel_tracer_otlp_endpoint: str
+    otel_meter_otlp_endpoint: str
+
+
 class Settings(BaseSettings):
     """
     Settings for Hyperion
@@ -211,9 +218,8 @@ class Settings(BaseSettings):
     # By default, only production's records are logged
     LOG_DEBUG_MESSAGES: bool = False
 
-    # Enable Prometheus metrics endpoint at /metrics, to be used by Prometheus to scrape metrics
-    # Enabling this should come with a reverse proxy that will protect the endpoint and only allow Prometheus to access it
-    ENABLE_PROMETHEUS_METRICS: bool = False
+    # Telemetry settings for OpenTelemetry
+    PROFILING_SETTINGS: ProfilingSettings | None = None
 
     # Origins for the CORS middleware. `["http://localhost"]` can be used for development.
     # See https://fastapi.tiangolo.com/tutorial/cors/
@@ -236,6 +242,7 @@ class Settings(BaseSettings):
     USE_FACTORIES: bool = (
         False  # If True, the database will be populated with fake data
     )
+    FACTORIES_DEFAULT_PASSWORD: str | None = None
     FACTORIES_DEMO_USERS: list[UserDemoFactoryConfig] = []
     USE_NULL_POOL: bool = False  # Set to true only for tests
     #####################################
