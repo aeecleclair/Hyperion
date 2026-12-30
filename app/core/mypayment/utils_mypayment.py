@@ -16,6 +16,7 @@ from app.core.mypayment import cruds_mypayment, models_mypayment, schemas_mypaym
 from app.core.mypayment.coredata_mypayment import MyPaymentBankAccountHolder
 from app.core.mypayment.exceptions_mypayment import (
     InvalidCheckoutToolError,
+    InvalidPaymentTotalError,
     InvalidRequestTypeError,
     PaymentUserNotFoundError,
     TransferAlreadyConfirmedInCallbackError,
@@ -330,6 +331,10 @@ async def request_payment(
     # As transfers will be credited to a MyPayment store wallet, we need to ensure that the checkout tool used for transfer requests is a MyPayment checkout tool
     if checkout_tool.name != HelloAssoConfigName.MYPAYMENT:
         raise InvalidCheckoutToolError(checkout_tool.name)
+
+    # A negative total would move money from the store wallet to the user wallet
+    if payment_info.total <= 0:
+        raise InvalidPaymentTotalError(payment_info.total)
 
     if request_type == RequestType.TRANSACTION_REQUEST:
         return await request_transaction(

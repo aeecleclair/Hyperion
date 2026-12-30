@@ -511,8 +511,9 @@ async def edit_current_user_competition(
             status_code=404,
             detail="Competition user not found",
         )
-    if stored.validated:
-        user_edit.validated = False
+    # A user can not validate themself, only school BDS or competition managers can.
+    # Any modification of a validated user resets its validation.
+    user_edit.validated = False
     user_edit.is_athlete = (
         user_edit.is_athlete if user_edit.is_athlete is not None else stored.is_athlete
     )

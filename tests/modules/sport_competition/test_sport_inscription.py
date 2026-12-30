@@ -1269,6 +1269,26 @@ async def test_patch_competition_user_as_me(
     assert user["sport_category"] == SportCategory.feminine.value
 
 
+async def test_patch_competition_user_as_me_can_not_validate_themself(
+    client: TestClient,
+) -> None:
+    response = client.patch(
+        "/competition/users/me",
+        headers={"Authorization": f"Bearer {user3_token}"},
+        json={
+            "validated": True,
+        },
+    )
+    assert response.status_code == 204, response.json()
+
+    user_response = client.get(
+        "/competition/users/me",
+        headers={"Authorization": f"Bearer {user3_token}"},
+    )
+    assert user_response.status_code == 200, user_response.json()
+    assert user_response.json()["validated"] is False
+
+
 async def test_patch_competition_user_as_admin(
     client: TestClient,
 ) -> None:

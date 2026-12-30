@@ -61,6 +61,7 @@ product_constraint: models_cdr.ProductConstraint
 variant: models_cdr.ProductVariant
 empty_variant: models_cdr.ProductVariant
 ticket_variant: models_cdr.ProductVariant
+online_variant_for_security_tests: models_cdr.ProductVariant
 
 curriculum: models_cdr.Curriculum
 unused_curriculum: models_cdr.Curriculum
@@ -258,6 +259,19 @@ async def init_objects():
         year=year,
     )
     await add_object_to_db(variant)
+
+    global online_variant_for_security_tests
+    online_variant_for_security_tests = models_cdr.ProductVariant(
+        id=uuid.uuid4(),
+        product_id=online_product.id,
+        name_fr="Variante en ligne",
+        name_en="Online variant",
+        price=100,
+        unique=False,
+        enabled=True,
+        year=year,
+    )
+    await add_object_to_db(online_variant_for_security_tests)
 
     global empty_variant
     empty_variant = models_cdr.ProductVariant(
@@ -1558,6 +1572,119 @@ def test_create_purchase_wrong_id(client: TestClient):
         headers={"Authorization": f"Bearer {token_bde}"},
     )
     assert response.status_code == 404
+
+
+async def test_create_purchase_negative_quantity(client: TestClient):
+    response = client.post(
+        f"/cdr/users/{user.id}/purchases/{online_variant_for_security_tests.id}/",
+        json={
+            "quantity": -1,
+        },
+        headers={"Authorization": f"Bearer {token_user}"},
+    )
+    assert response.status_code == 400
+    assert response.json()["detail"] == "Quantity must be at least 1"
+
+
+async def test_create_purchase_unique_variant_with_quantity_greater_than_one(
+    client: TestClient,
+):
+    unique_variant = models_cdr.ProductVariant(
+        id=uuid.uuid4(),
+        product_id=online_product.id,
+        name_fr="Variante unique",
+        name_en="Unique variant",
+        price=100,
+        unique=True,
+        enabled=True,
+        year=year,
+    )
+    await add_object_to_db(unique_variant)
+
+    response = client.post(
+        f"/cdr/users/{user.id}/purchases/{unique_variant.id}/",
+        json={
+            "quantity": 2,
+        },
+        headers={"Authorization": f"Bearer {token_user}"},
+    )
+    assert response.status_code == 403
+    assert (
+        response.json()["detail"] == "You can only purchase one of this product variant"
+    )
+
+
+async def test_create_purchase_disabled_variant(client: TestClient):
+    disabled_variant = models_cdr.ProductVariant(
+        id=uuid.uuid4(),
+        product_id=online_product.id,
+        name_fr="Variante desactivee",
+        name_en="Disabled variant",
+        price=100,
+        unique=False,
+        enabled=False,
+        year=year,
+    )
+    await add_object_to_db(disabled_variant)
+
+    response = client.post(
+        f"/cdr/users/{user.id}/purchases/{disabled_variant.id}/",
+        json={
+            "quantity": 1,
+        },
+        headers={"Authorization": f"Bearer {token_user}"},
+    )
+    assert response.status_code == 403
+    assert (
+        response.json()["detail"]
+        == "This product variant is not available for purchase"
+    )
+
+
+async def test_user_can_not_modify_validated_purchase(client: TestClient):
+    validated_variant = models_cdr.ProductVariant(
+        id=uuid.uuid4(),
+        product_id=online_product.id,
+        name_fr="Variante validee",
+        name_en="Validated variant",
+        price=100,
+        unique=False,
+        enabled=True,
+        year=year,
+    )
+    await add_object_to_db(validated_variant)
+    await add_object_to_db(
+        models_cdr.Purchase(
+            user_id=user.id,
+            product_variant_id=validated_variant.id,
+            quantity=3,
+            validated=True,
+            purchased_on=datetime.now(UTC),
+        ),
+    )
+
+    response = client.post(
+        f"/cdr/users/{user.id}/purchases/{validated_variant.id}/",
+        json={
+            "quantity": 1,
+        },
+        headers={"Authorization": f"Bearer {token_user}"},
+    )
+    assert response.status_code == 403
+    assert response.json()["detail"] == "You can't modify a validated purchase"
+
+
+def test_cdr_websocket_seller(client: TestClient):
+    with client.websocket_connect("/cdr/users/ws") as websocket:
+        websocket.send_json({"token": token_bde})
+        assert websocket.receive_json()["data"]["status"] == "connected"
+
+
+def test_cdr_websocket_simple_user(client: TestClient):
+    # The websocket broadcasts users personal data, it must not be accessible to simple users
+    with client.websocket_connect("/cdr/users/ws") as websocket:
+        websocket.send_json({"token": token_user})
+        assert websocket.receive_json()["data"]["status"] == "invalid_token"
 
 
 def test_create_purchase_other_user(client: TestClient):

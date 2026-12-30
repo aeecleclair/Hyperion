@@ -76,3 +76,10 @@ class InvalidCheckoutToolError(Exception):
         super().__init__(
             f"Checkout tool {name.name} is not supported",
         )
+
+
+class InvalidPaymentTotalError(Exception):
+    def __init__(self, total: int):
+        super().__init__(
+            f"Payment total must be strictly positive, got {total}",
+        )

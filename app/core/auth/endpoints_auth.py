@@ -985,6 +985,51 @@ async def refresh_token_grant(
             error_description="Invalid client id or secret",
         )
 
+    # A refresh token must only be usable by the client it was issued to.
+    # Otherwise a client could exchange its refresh token through another client
+    # (for example a public PKCE client which does not require a secret) and obtain scopes it is not allowed to have.
+    if db_refresh_token.client_id != tokenreq.client_id:
+        hyperion_security_logger.warning(
+            "Token refresh_token_grant: Refresh token used by another client",
+            extra={
+                "client_id": tokenreq.client_id,
+                "refresh_token_client_id": db_refresh_token.client_id,
+                "request_id": request_id,
+            },
+        )
+        raise AuthHTTPException(
+            status_code=400,
+            error="invalid_grant",
+            error_description="The refresh token was not issued to this client",
+        )
+
+    # The auth_client may restrict the usage of the client to specific Hyperion permissions.
+    # The user may have lost this permission since the authorization.
+    if auth_client.permission is not None:
+        refresh_token_user = await cruds_users.get_user_by_id(
+            db=db,
+            user_id=db_refresh_token.user_id,
+        )
+        if refresh_token_user is None or not (
+            await has_user_permission(
+                user=refresh_token_user,
+                permission_name=auth_client.permission,
+                db=db,
+            )
+        ):
+            hyperion_access_logger.warning(
+                "Token refresh_token_grant: user is not allowed to use this client",
+                extra={
+                    "client_id": tokenreq.client_id,
+                    "request_id": request_id,
+                },
+            )
+            raise AuthHTTPException(
+                status_code=400,
+                error="invalid_grant",
+                error_description="User is not allowed to use this client",
+            )
+
     # If everything is good we can finally create the new access/refresh tokens
     # We use new refresh tokens every time as we use some client that can't store secrets (see Refresh token rotation in https://www.pingidentity.com/en/resources/blog/post/refresh-token-rotation-spa.html)
     # We use automatic reuse detection to prevent from replay attacks (https://auth0.com/docs/secure/tokens/refresh-tokens/refresh-token-rotation)

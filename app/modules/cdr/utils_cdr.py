@@ -71,6 +71,24 @@ async def validate_payment(
     await db.flush()
 
 
+async def has_user_seller_rights(
+    seller: models_cdr.Seller,
+    user: models_users.CoreUser,
+    db: AsyncSession,
+) -> bool:
+    """
+    Check if the user is in the group related to a seller or CDR Admin.
+    """
+    return is_user_member_of_any_group(
+        user=user,
+        allowed_groups=[str(seller.group_id)],
+    ) or await has_user_permission(
+        user,
+        CdrPermissions.manage_cdr,
+        db,
+    )
+
+
 async def is_user_in_a_seller_group(
     seller_id: UUID,
     user: models_users.CoreUser,
@@ -78,6 +96,7 @@ async def is_user_in_a_seller_group(
 ):
     """
     Check if the user is in the group related to a seller or CDR Admin.
+    Raise a 403 HTTPException otherwise.
     """
     seller = await cruds_cdr.get_seller_by_id(db, seller_id=seller_id)
 
@@ -87,14 +106,7 @@ async def is_user_in_a_seller_group(
             detail="Seller not found.",
         )
 
-    if is_user_member_of_any_group(
-        user=user,
-        allowed_groups=[str(seller.group_id)],
-    ) or await has_user_permission(
-        user,
-        CdrPermissions.manage_cdr,
-        db,
-    ):
+    if await has_user_seller_rights(seller=seller, user=user, db=db):
         return user
 
     raise HTTPException(

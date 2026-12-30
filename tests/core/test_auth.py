@@ -336,6 +336,54 @@ def test_authorization_code_flow_PKCE(client: TestClient, auth_token: str) -> No
     assert response.status_code == 400
 
 
+def test_refresh_token_can_not_be_used_by_another_client(
+    client: TestClient,
+    auth_token: str,
+) -> None:
+    # A refresh token issued to a client must not be usable by another client,
+    # otherwise a client could use a public PKCE client to obtain scopes it is not allowed to have
+    data = {
+        "client_id": "AppAuthClientWithClientSecret",
+        "client_secret": "secret",
+        "redirect_uri": "http://127.0.0.1:8000/docs",
+        "response_type": "code",
+        "scope": "API openid",
+        "state": "azerty",
+        "auth_access_token": auth_token,
+    }
+    response = client.post(
+        "/auth/authorization-flow/authorize-validation",
+        data=data,
+        follow_redirects=False,
+    )
+    assert response.status_code == 302
+    code = parse_qs(urlparse(response.headers["Location"]).query)["code"][0]
+
+    response = client.post(
+        "/auth/token",
+        data={
+            "grant_type": "authorization_code",
+            "code": code,
+            "redirect_uri": "http://127.0.0.1:8000/docs",
+            "client_id": "AppAuthClientWithClientSecret",
+            "client_secret": "secret",
+        },
+    )
+    assert response.status_code == 200
+    refresh_token = response.json()["refresh_token"]
+
+    response = client.post(
+        "/auth/token",
+        data={
+            "grant_type": "refresh_token",
+            "refresh_token": refresh_token,
+            "client_id": "AppAuthClientWithPKCE",
+        },
+    )
+    assert response.status_code == 400
+    assert response.json()["error"] == "invalid_grant"
+
+
 def test_authorization_code_flow_secret(client: TestClient, auth_token: str) -> None:
 
     data = {

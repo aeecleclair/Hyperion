@@ -1737,6 +1737,21 @@ def test_create_question(client: TestClient):
     assert question["event_id"] == str(global_event.id)
 
 
+def test_create_question_with_negative_price(client: TestClient):
+    # A negative price would allow to move money from the store wallet to the buyer wallet
+    response = client.post(
+        f"/tickets/admin/events/{global_event.id}/questions/",
+        headers={"Authorization": f"Bearer {seller_can_manage_event_user_token}"},
+        json={
+            "question": "Negative price question",
+            "answer_type": "text",
+            "price": -10000,
+            "required": False,
+        },
+    )
+    assert response.status_code == 422
+
+
 def test_create_question_omitting_optional_nullable_fields(client: TestClient):
     """Clients that drop null keys must be able to omit `price` entirely."""
 

@@ -46,6 +46,7 @@ association2_group: models_groups.CoreGroup
 association2_group2: models_phonebook.AssociationAssociatedGroups
 
 token_admin: str
+token_admin_phonebook_admin: str
 token_manager: str
 token_phonebook_admin: str
 token_president: str
@@ -69,6 +70,7 @@ async def init_objects():
     global phonebook_user_simple3
     global token_simple
     global token_admin
+    global token_admin_phonebook_admin
 
     global section_ae
     global association_independant
@@ -132,6 +134,11 @@ async def init_objects():
 
     user_admin = await create_user_with_groups([GroupType.admin])
     token_admin = create_api_access_token(user_admin)
+
+    user_admin_phonebook_admin = await create_user_with_groups(
+        [GroupType.admin, phonebook_admin_group.id],
+    )
+    token_admin_phonebook_admin = create_api_access_token(user_admin_phonebook_admin)
 
     association1_group = models_groups.CoreGroup(
         id="1",
@@ -420,6 +427,23 @@ def test_create_association_admin(client: TestClient):
     assert isinstance(association["id"], str)
 
 
+def test_create_association_with_related_groups_as_non_admin(client: TestClient):
+    # Associated groups grant their membership to every member of the association,
+    # only admins should be allowed to set them, otherwise a phonebook manager could add themself to the admin group
+    response = client.post(
+        "/phonebook/associations/",
+        json={
+            "name": "Bazar admin",
+            "groupement_id": str(section_ae.id),
+            "mandate_year": 2023,
+            "description": "Bazar description",
+            "associated_groups": [GroupType.admin.value],
+        },
+        headers={"Authorization": f"Bearer {token_phonebook_admin}"},
+    )
+    assert response.status_code == 403
+
+
 def test_create_association_with_related_groups(client: TestClient):
     response = client.post(
         "/phonebook/associations/",
@@ -430,7 +454,7 @@ def test_create_association_with_related_groups(client: TestClient):
             "description": "Bazar description",
             "associated_groups": [association1_group.id],
         },
-        headers={"Authorization": f"Bearer {token_phonebook_admin}"},
+        headers={"Authorization": f"Bearer {token_admin_phonebook_admin}"},
     )
 
     associations = client.get(

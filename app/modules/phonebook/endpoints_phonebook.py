@@ -245,6 +245,17 @@ async def create_association(
             detail=f"You are not allowed to create an association for groupement {association.groupement_id}",
         )
 
+    # Associated groups grant their membership to every member of the association.
+    # Like the `/groups` endpoint, only admins are allowed to set them.
+    if association.associated_groups and not is_user_member_of_any_group(
+        user,
+        [GroupType.admin],
+    ):
+        raise HTTPException(
+            status_code=403,
+            detail="Only admins can set associated groups",
+        )
+
     association_id = str(uuid.uuid4())
     association_model = schemas_phonebook.AssociationComplete(
         id=association_id,

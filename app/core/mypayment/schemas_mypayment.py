@@ -5,6 +5,7 @@ from uuid import UUID
 from pydantic import (
     BaseModel,
     Field,
+    PositiveInt,
     WithJsonSchema,
     model_validator,
 )
@@ -410,6 +411,16 @@ class SecuredContentData(BaseModel):
 
 class SignedContent(SecuredContentData):
     signature: str
+
+
+class RequestValidation(SignedContent):
+    """
+    Signed content used to accept a payment request.
+
+    A request with a negative total would move money from the store wallet to the user wallet.
+    """
+
+    tot: PositiveInt
 
 
 class ScanInfo(SignedContent):

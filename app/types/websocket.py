@@ -1,6 +1,7 @@
 import asyncio
 import logging
 import os
+from collections.abc import Awaitable, Callable
 from enum import StrEnum
 from typing import Any, Literal
 
@@ -9,7 +10,7 @@ from fastapi import WebSocket, WebSocketDisconnect
 from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.users import cruds_users
+from app.core.users import cruds_users, models_users
 from app.core.utils.config import Settings
 from app.types.scopes_type import ScopeType
 from app.utils.auth import auth_utils
@@ -20,6 +21,8 @@ class HyperionWebsocketsRoom(StrEnum):
 
 
 hyperion_error_logger = logging.getLogger("hyperion.error")
+
+WEBSOCKET_AUTHENTICATION_TIMEOUT_SECONDS = 10
 
 
 class WSMessageModel(BaseModel):
@@ -242,9 +245,15 @@ class WebsocketConnectionManager:
         settings: Settings,
         room: HyperionWebsocketsRoom,
         db: AsyncSession,
+        is_user_allowed: Callable[
+            [models_users.CoreUser, AsyncSession],
+            Awaitable[bool],
+        ],
     ):
         """
         This function is used to manage the websocket connection.
+
+        Only users for which `is_user_allowed(user, db)` returns True are allowed to join the room.
 
         It will create an infinite loop that will wait for messages from the websocket.
         The loop will be broken when the websocket is disconnected.
@@ -260,7 +269,11 @@ class WebsocketConnectionManager:
         await websocket.accept()
 
         try:
-            token_message = await websocket.receive_json()
+            # The client must send its token quickly, we don't want to keep unauthenticated connections open
+            token_message = await asyncio.wait_for(
+                websocket.receive_json(),
+                timeout=WEBSOCKET_AUTHENTICATION_TIMEOUT_SECONDS,
+            )
             token = token_message.get("token", None)
 
             token_data = auth_utils.get_token_data(
@@ -279,6 +292,8 @@ class WebsocketConnectionManager:
             )
             if not user:
                 raise ValueError  # noqa: TRY301
+            if not await is_user_allowed(user, db):
+                raise PermissionError  # noqa: TRY301
         except WebSocketDisconnect:
             # we cannot send data over a websocket if it has already been closed
             return

@@ -5,6 +5,7 @@ from uuid import UUID
 from pydantic import (
     BaseModel,
     Field,
+    NonNegativeInt,
     field_validator,
 )
 
@@ -127,7 +128,7 @@ class QuestionAdmin(Question):
 class QuestionCreate(BaseModel):
     question: str
     answer_type: AnswerType
-    price: int | None = None
+    price: NonNegativeInt | None = None
     required: bool
 
 
@@ -136,7 +137,7 @@ class QuestionUpdate(BaseModel):
     # answer_type can not be updated if there are already answers for this question
     answer_type: AnswerType | None = None
     # price can not be updated if there are already answers for this question
-    price: int | None = None
+    price: NonNegativeInt | None = None
     required: bool | None = None
     disabled: bool | None = None
 

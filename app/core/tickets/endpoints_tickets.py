@@ -278,6 +278,9 @@ async def create_checkout(
     ):
         raise HTTPException(400, "Session is sold out")
 
+    if price < 0:
+        raise HTTPException(400, "Invalid price")
+
     checkout_id = uuid.uuid4()
 
     if price == 0:

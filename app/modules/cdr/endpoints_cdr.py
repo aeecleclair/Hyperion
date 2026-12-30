@@ -43,6 +43,7 @@ from app.modules.cdr.types_cdr import (
 )
 from app.modules.cdr.utils_cdr import (
     check_request_consistency,
+    has_user_seller_rights,
     is_user_in_a_seller_group,
     validate_payment,
 )
@@ -1609,14 +1610,48 @@ async def create_purchase(
             status_code=404,
             detail="Product unavailable.",
         )
-    if not (user_id == user.id and product.available_online):
-        await is_user_in_a_seller_group(product.seller_id, user=user, db=db)
+    if purchase.quantity < 1:
+        raise HTTPException(
+            status_code=400,
+            detail="Quantity must be at least 1",
+        )
+    if product_variant.unique and purchase.quantity > 1:
+        raise HTTPException(
+            status_code=403,
+            detail="You can only purchase one of this product variant",
+        )
+
+    seller = await cruds_cdr.get_seller_by_id(db, seller_id=product.seller_id)
+    if not seller:
+        raise HTTPException(
+            status_code=404,
+            detail="Seller not found.",
+        )
+    is_seller = await has_user_seller_rights(seller=seller, user=user, db=db)
+    # Users can only buy online products for themselves, other purchases must be made by a seller
+    if not is_seller and not (user_id == user.id and product.available_online):
+        raise HTTPException(
+            status_code=403,
+            detail="Unauthorized, user is not in this seller group.",
+        )
 
     existing_db_purchase = await cruds_cdr.get_purchase_by_id(
         db=db,
         user_id=user_id,
         product_variant_id=product_variant_id,
     )
+
+    if not is_seller:
+        if not product_variant.enabled:
+            raise HTTPException(
+                status_code=403,
+                detail="This product variant is not available for purchase",
+            )
+        if existing_db_purchase and existing_db_purchase.validated:
+            raise HTTPException(
+                status_code=403,
+                detail="You can't modify a validated purchase",
+            )
 
     db_purchase = models_cdr.Purchase(
         user_id=user_id,
@@ -1695,6 +1730,16 @@ async def create_purchase_batch(
         raise HTTPException(
             status_code=404,
             detail="Product unavailable.",
+        )
+    if batch.quantity < 1:
+        raise HTTPException(
+            status_code=400,
+            detail="Quantity must be at least 1",
+        )
+    if product_variant.unique and batch.quantity > 1:
+        raise HTTPException(
+            status_code=403,
+            detail="You can only purchase one of this product variant",
         )
 
     await is_user_in_a_seller_group(product.seller_id, user=user, db=db)
@@ -3617,6 +3662,23 @@ async def delete_customdata(
     )
 
 
+async def is_user_allowed_to_use_cdr_websocket(
+    user: models_users.CoreUser,
+    db: AsyncSession,
+) -> bool:
+    """
+    The CDR websocket broadcasts users' personal data.
+    Only CDR managers and members of a seller group are allowed to listen to it.
+    """
+    if await has_user_permission(user, CdrPermissions.manage_cdr, db):
+        return True
+    sellers = await cruds_cdr.get_sellers_by_group_ids(
+        db=db,
+        group_ids=user.group_ids,
+    )
+    return len(sellers) > 0
+
+
 @module.router.websocket("/cdr/users/ws")
 async def websocket_endpoint(
     websocket: WebSocket,
@@ -3629,4 +3691,5 @@ async def websocket_endpoint(
         settings=settings,
         room=HyperionWebsocketsRoom.CDR,
         db=db,
+        is_user_allowed=is_user_allowed_to_use_cdr_websocket,
     )

@@ -2817,7 +2817,7 @@ async def get_user_requests(
 )
 async def accept_request(
     request_id: UUID,
-    request_validation: schemas_mypayment.SignedContent,
+    request_validation: schemas_mypayment.RequestValidation,
     db: AsyncSession = Depends(get_db),
     user: CoreUser = Depends(is_user_allowed_to([MyPaymentPermissions.access_payment])),
     http_request_id: str = Depends(get_request_id),

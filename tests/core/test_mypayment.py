@@ -3735,6 +3735,47 @@ async def test_accept_request_with_different_total(
     )
 
 
+async def test_accept_request_with_negative_total(
+    client: TestClient,
+):
+    # A negative request would move money from the store wallet to the user wallet
+    negative_request = models_mypayment.Request(
+        id=uuid4(),
+        wallet_id=ecl_user_wallet.id,
+        store_id=store.id,
+        total=-1000,
+        name="Negative Request",
+        store_note="Negative Request Note",
+        status=RequestStatus.PROPOSED,
+        module=TEST_MODULE_ROOT,
+        object_id=uuid4(),
+        transaction_id=None,
+        creation=datetime.now(UTC),
+    )
+    await add_object_to_db(negative_request)
+
+    validation_data = SecuredContentData(
+        id=negative_request.id,
+        key=ecl_user_wallet_device.id,
+        iat=datetime.now(UTC),
+        tot=negative_request.total,
+        store=True,
+    )
+    validation_data_signature = ecl_user_wallet_device_private_key.sign(
+        validation_data.model_dump_json().encode("utf-8"),
+    )
+    validation = SignedContent(
+        **validation_data.model_dump(),
+        signature=base64.b64encode(validation_data_signature).decode("utf-8"),
+    )
+    response = client.post(
+        f"/mypayment/requests/{negative_request.id}/accept",
+        headers={"Authorization": f"Bearer {ecl_user_access_token}"},
+        json=validation.model_dump(mode="json"),
+    )
+    assert response.status_code == 422
+
+
 async def test_accept_request_with_inexistant_wallet_device(
     client: TestClient,
 ):
